@@ -20,18 +20,18 @@
     HeaderText="@this._msgHeader"
     BodyText="@this._msgText">
     <FooterContentTemplate Context="Context">
-        <DxButton CssClass="popup-button my-1 ms-2" 
-                  RenderStyle="ButtonRenderStyle.Primary" 
-                  Text="OK" 
-                  Click="@this.PopUpButtonHandler" />
+        <DxButton CssClass="popup-button my-1 ms-2"
+                  RenderStyle="ButtonRenderStyle.Primary"
+                  Text="OK"
+                  Click="@this.PopUpButtonHandler"/>
     </FooterContentTemplate>
 </DxPopup>
 
 <div class="row" hidden="@(!this.Visible)">
     <div class="d-flex flex-row p-2 justify-content-center">
-        <DxButton Text="Cancel Add Tank" 
+        <DxButton Text="Cancel Add Tank"
                   RenderStyle="ButtonRenderStyle.Danger"
-                  Click="@this.CancelHandler" CssClass="w-100" />
+                  Click="@this.CancelHandler" CssClass="w-100"/>
     </div>
     <div class="row p-2">
         <DxAccordion>
@@ -108,7 +108,7 @@
                                             ShowSpinButtons="false"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Standard Deviation" ColSpanMd="6">
-                                <DxSpinEdit @bind-Value="@this._stdev" 
+                                <DxSpinEdit @bind-Value="@this._stdev"
                                             Mask="F3"
                                             ShowSpinButtons="false"/>
                             </DxFormLayoutItem>
@@ -124,13 +124,14 @@
                                           Click="@this.OnCapture"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Gas Weight Using Captured Value">
-                                <DxSpinEdit @bind-Value="@(this._calculatedWeight)" 
+                                <DxSpinEdit @bind-Value="@(this._calculatedWeight)"
                                             ShowSpinButtons="false"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Next" BeginRow="true" ColSpanMd="12">
-                                <DxButton Text="Next->Upload" 
+                                <DxButton Text="Next->Upload"
                                           RenderStyle="ButtonRenderStyle.Light"
-                                          Click="@this.OnNextUpload" 
+                                          Click="@this.OnNextUpload"
+                                          Enabled="@_canUpload"
                                           CssClass="w-100"/>
                             </DxFormLayoutItem>
                         </DxFormLayoutGroup>
@@ -156,9 +157,10 @@
                             </DxFormLayoutItem>
                         </DxFormLayoutGroup>
                         <DxFormLayoutItem Caption="Upload to Controller" ColSpanMd="12">
-                            <DxButton Text="Upload" 
-                                      RenderStyle="ButtonRenderStyle.Success" 
+                            <DxButton Text="Upload"
+                                      RenderStyle="ButtonRenderStyle.Success"
                                       Click="@this.OnUploadAndSave"
+                                      Enabled="@_canUploadAndSave"
                                       CssClass="w-100"/>
                         </DxFormLayoutItem>
                     </DxFormLayoutTabPage>
@@ -169,34 +171,33 @@
 </div>
 
 @code{
-    [Parameter]
-    public bool Visible { get; set;}
-    
-    [Parameter]
-    public TankScale? TankScale { get; set; }
-    
-    [Parameter]
-    public EventCallback OnTankAdded { get; set; }
-    
-    [Parameter]
-    public EventCallback OnTankAddCancel { get; set; }
-    
-    private NH3Tank? _currentTank=new NH3Tank();
-    private TankWeight _labeledWeight=new TankWeight();
-    private TankWeight _measuredWeight=new TankWeight();
+    [Parameter] public bool Visible { get; set; }
+
+    [Parameter] public TankScale? TankScale { get; set; }
+
+    [Parameter] public EventCallback OnTankAdded { get; set; }
+
+    [Parameter] public EventCallback OnTankAddCancel { get; set; }
+
+    private NH3Tank? _currentTank = new NH3Tank();
+    private TankWeight _labeledWeight = new TankWeight();
+    private TankWeight _measuredWeight = new TankWeight();
     private string _serialNumber = "";
     private HubConnection? _hubConnection;
     private double _stdev;
     private bool _monitoringWeight = false;
     private int _liveTankWeight;
-    private List<double> _weights=new List<double>();
+    private List<double> _weights = new List<double>();
     private int _tabIndex = 0;
     private bool _hubConnected => this._hubConnection?.State == HubConnectionState.Connected;
-    private int _calculatedWeight = 0; 
+    private int _calculatedWeight = 0;
     private string? _msgHeader;
     private string? _msgText;
     private bool _msgBoxVisible;
     private bool _saveSuccess = false;
+    private bool _canUpload => this._measuredWeight is { Tare: > 0, Gross: > 0 };
+    private bool _canUploadAndSave => this._measuredWeight is { Tare: > 0, Gross: > 0 };
+
     private List<string> _addInstructions = new List<String>() {
         "Enter Labeled SN and Weights then press \"Submit\"",
         "Press \"Start Calibration\" and wait for weight to stabilize",
@@ -220,7 +221,7 @@
         this._msgText = message;
         this._msgBoxVisible = true;
     }
-    
+
     private async Task HubStart() {
         var hubAddress = NavigationManager.ToAbsoluteUri("/tank-weights");
         this._hubConnection = new HubConnectionBuilder()
@@ -240,10 +241,10 @@
             await this._hubConnection.StartAsync();
             this.Logger.LogInformation(hubAddress + " Connection");
         } catch {
-            this.Logger.LogError(hubAddress+" hub connection failed");
+            this.Logger.LogError(hubAddress + " hub connection failed");
         }
     }
-    
+
     private async Task HubClose() {
         if (this._hubConnection != null) {
             if (this._hubConnected) {
@@ -251,41 +252,43 @@
             }
         }
     }
-    
+
     private bool CanCalibrate() {
         return this._stdev <= .1 && this._monitoringWeight;
     }
-    
+
     private async Task HandleSendTankWeightsCommand(List<int> tankWeights) {
         if (this.TankScale != null) {
             if (this.TankScale.ScaleId > 0) {
-                this._liveTankWeight = tankWeights[this.TankScale.ScaleId-1];
+                this._liveTankWeight = tankWeights[this.TankScale.ScaleId - 1];
                 if (this._monitoringWeight) {
                     this._weights.Add(this._liveTankWeight);
                     if (this._weights.Count > 5) {
                         this._weights.RemoveAt(0);
                     }
-                    this._stdev=this._weights.StandardDeviation();
+
+                    this._stdev = this._weights.StandardDeviation();
                 }
+
                 await InvokeAsync(StateHasChanged);
             }
         }
     }
-    
+
     //Step 1
     private async Task OnLabeledWeightsSubmit() {
         this._measuredWeight.Gas = this._labeledWeight.Gas;
         this._tabIndex = 1;
         await InvokeAsync(StateHasChanged);
     }
-    
+
     //Step 2
     private async Task OnStartCalibrate() {
         await this.HubStart();
         this._monitoringWeight = true;
         this._weights = new List<double>();
     }
-    
+
     //Step 3
     private async Task OnCapture() {
         this._measuredWeight.Gross = this._liveTankWeight;
@@ -302,23 +305,24 @@
         this._tabIndex = 2;
         await InvokeAsync(StateHasChanged);
     }
-    
+
     private async Task OnUploadAndSave() {
         await this.AmmoniaController.WriteCalibration(this.TankScale.ScaleId,
-            this.TankScale.CurrentCalibration,this._measuredWeight);
+            this.TankScale.CurrentCalibration, this._measuredWeight);
         this._currentTank.SerialNumber = this._serialNumber;
         this._currentTank.StartDate = DateTime.Now;
         this._currentTank.StartWeight = this._measuredWeight.Gas;
         this._currentTank.MeasuredWeight = this._measuredWeight;
         this._currentTank.LabeledWeight = this._labeledWeight;
-        var okay=await this.AmmoniaDataService.AddCurrentTank(this.TankScale.ScaleId, this._currentTank);
+        var okay = await this.AmmoniaDataService.AddCurrentTank(this.TankScale.ScaleId, this._currentTank);
         if (okay) {
-            this.ShowMsgBox("Success","Success: Tank Added");
+            this.ShowMsgBox("Success", "Success: Tank Added");
             this._saveSuccess = true;
         } else {
-            this.ShowMsgBox("Error","Error: Failed to add tank, please contact administrator");
+            this.ShowMsgBox("Error", "Error: Failed to add tank, please contact administrator");
             this._saveSuccess = false;
         }
+
         await InvokeAsync(StateHasChanged);
     }
 
@@ -333,4 +337,5 @@
         await this.HubClose();
         await this.OnTankAddCancel.InvokeAsync();
     }
+
 }
