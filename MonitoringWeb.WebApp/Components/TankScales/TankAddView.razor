@@ -88,7 +88,9 @@
                         <DxFormLayoutItem Caption="Press Submit To Proceed"
                                           BeginRow="true"
                                           ColSpanMd="12">
-                            <DxButton Text="Submit" CssClass="w-100" Click="@this.OnLabeledWeightsSubmit"/>
+                            <DxButton Text="Submit" CssClass="w-100"
+                                      Enabled="@_canCalibrate" 
+                                      Click="@this.OnLabeledWeightsSubmit"/>
                         </DxFormLayoutItem>
                     </DxFormLayoutTabPage>
                     <DxFormLayoutTabPage Caption="Step 2: Calibrate" CaptionPosition="CaptionPosition.Vertical">
@@ -104,11 +106,11 @@
                                 <DxMemo Text="Capture button will be enabled once Stdev<=0.1" Rows="1"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Current" ColSpanMd="6">
-                                <DxSpinEdit @bind-Value="@this._liveTankWeight" Mask="D"
+                                <DxSpinEdit @bind-Value="@_liveTankWeight" Mask="D"
                                             ShowSpinButtons="false"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Standard Deviation" ColSpanMd="6">
-                                <DxSpinEdit @bind-Value="@this._stdev"
+                                <DxSpinEdit @bind-Value="@_stdev"
                                             Mask="F3"
                                             ShowSpinButtons="false"/>
                             </DxFormLayoutItem>
@@ -116,21 +118,21 @@
                                               BeginRow="true"
                                               ColSpanMd="12"
                                               CssClass="py-2"
-                                              Enabled="@this.CanCalibrate()">
+                                              Enabled="@CanCalibrate()">
                                 <DxButton Text="Capture"
                                           RenderStyle="ButtonRenderStyle.Info"
                                           CssClass="w-100"
-                                          Enabled="@this.CanCalibrate()"
-                                          Click="@this.OnCapture"/>
+                                          Enabled="@CanCalibrate()"
+                                          Click="@OnCapture"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Gas Weight Using Captured Value">
-                                <DxSpinEdit @bind-Value="@(this._calculatedWeight)"
+                                <DxSpinEdit @bind-Value="@(_calculatedWeight)"
                                             ShowSpinButtons="false"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Next" BeginRow="true" ColSpanMd="12">
                                 <DxButton Text="Next->Upload"
                                           RenderStyle="ButtonRenderStyle.Light"
-                                          Click="@this.OnNextUpload"
+                                          Click="@OnNextUpload"
                                           Enabled="@_canUpload"
                                           CssClass="w-100"/>
                             </DxFormLayoutItem>
@@ -147,13 +149,13 @@
                                            CaptionPosition="CaptionPosition.Vertical"
                                            CaptionCssClass="text-center">
                             <DxFormLayoutItem Caption="Gas Weight" ColSpanMd="4">
-                                <DxSpinEdit @bind-Value="@this._measuredWeight.Gas" Mask="D"/>
+                                <DxSpinEdit @bind-Value="@_measuredWeight.Gas" Mask="D"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Gross Weight" ColSpanMd="4">
-                                <DxSpinEdit @bind-Value="@this._measuredWeight.Gross" Mask="D" ReadOnly="true"/>
+                                <DxSpinEdit @bind-Value="@_measuredWeight.Gross" Mask="D" ReadOnly="true"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Tare" ColSpanMd="4">
-                                <DxSpinEdit @bind-Value="@this._measuredWeight.Tare" Mask="D" ReadOnly="true"/>
+                                <DxSpinEdit @bind-Value="@_measuredWeight.Tare" Mask="D" ReadOnly="true"/>
                             </DxFormLayoutItem>
                         </DxFormLayoutGroup>
                         <DxFormLayoutItem Caption="Upload to Controller" ColSpanMd="12">
@@ -195,6 +197,7 @@
     private string? _msgText;
     private bool _msgBoxVisible;
     private bool _saveSuccess = false;
+    private bool _canCalibrate => this._labeledWeight is { Gas: > 800, Gross: > 1700, Tare: > 1000 };
     private bool _canUpload => this._measuredWeight is { Tare: > 0, Gross: > 0 };
     private bool _canUploadAndSave => this._measuredWeight is { Tare: > 0, Gross: > 0 };
 
@@ -254,7 +257,7 @@
     }
 
     private bool CanCalibrate() {
-        return this._stdev <= .1 && this._monitoringWeight;
+        return this._stdev <= .1 && this._monitoringWeight && _liveTankWeight>1000;
     }
 
     private async Task HandleSendTankWeightsCommand(List<int> tankWeights) {
