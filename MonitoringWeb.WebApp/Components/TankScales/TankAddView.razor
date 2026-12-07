@@ -103,7 +103,7 @@
                         </DxFormLayoutItem>
                         <DxFormLayoutGroup Caption="Current Weight and Stdev">
                             <DxFormLayoutItem ColSpanMd="12">
-                                <DxMemo Text="Capture button will be enabled once Stdev<=0.1" Rows="1"/>
+                                <DxMemo Text="Capture button will be enabled once Stdev<=0.1" Rows="1" ReadOnly="true"/>
                             </DxFormLayoutItem>
                             <DxFormLayoutItem Caption="Current" ColSpanMd="6">
                                 <DxSpinEdit @bind-Value="@_liveTankWeight" Mask="D"
@@ -197,9 +197,9 @@
     private string? _msgText;
     private bool _msgBoxVisible;
     private bool _saveSuccess = false;
-    private bool _canCalibrate => this._labeledWeight is { Gas: > 800, Gross: > 1700, Tare: > 1000 };
-    private bool _canUpload => this._measuredWeight is { Tare: > 0, Gross: > 0 };
-    private bool _canUploadAndSave => this._measuredWeight is { Tare: > 0, Gross: > 0 };
+    private bool _canCalibrate => this._labeledWeight is { Gas: >= 800, Gross: >= 1500, Tare: >= 1000 };
+    private bool _canUpload => this._measuredWeight is { Tare: > 0, Gross: >= 1500 };
+    private bool _canUploadAndSave => this._measuredWeight is { Tare: > 0, Gross: >= 1500 };
 
     private List<string> _addInstructions = new List<String>() {
         "Enter Labeled SN and Weights then press \"Submit\"",
